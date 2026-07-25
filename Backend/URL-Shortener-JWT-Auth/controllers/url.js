@@ -1,5 +1,5 @@
 const shortid = require('shortid');
-
+const { redisClient } = require('../connectRedis.js');
 const URL = require('../models/url');
 
 async function handleGenerateNewShortUrl(req, res) {
@@ -29,6 +29,8 @@ async function handleGenerateNewShortUrl(req, res) {
             userEmail: req.user.email
         });
         
+        await redisClient.setEx(`url:${shortID}`, 86400, url);
+        
         return res.json({ id: shortID, user: req.user });
     } catch (error) {
         console.error('Error creating URL:', error);
@@ -39,16 +41,32 @@ async function handleGenerateNewShortUrl(req, res) {
 
 
 async function handleRedirectToUrl(req, res){
-    const shortID = req.params.shortID;
-    const entry = await URL.findOneAndUpdate(
-        {shortID},
-        {$push: {visitHistory: {timestamp: Date.now()}}},
-    )
-    if (!entry) {
-    return res.status(404).json({ error: 'Short URL not found' });
+     const shortID = req.params.shortID;
+    
+    try {
+        const cachedUrl = await redisClient.get(`url:${shortID}`);
+        
+        if (cachedUrl) {
+            console.log("Redirecting from cache:", shortID);
+            return res.redirect(cachedUrl);
+        }
+        
+        const entry = await URL.findOne({ shortID });
+        
+        if (!entry) {
+            return res.status(404).json({ error: 'Short URL not found' });
+        }
+        
+        // Cache the result
+        await redisClient.setEx(`url:${shortID}`, 86400, entry.redirectUrl);
+        
+        console.log("Redirecting from DB and cached:", shortID);
+        return res.redirect(entry.redirectUrl);
+        
+    } catch (error) {
+        console.error('Error in redirect:', error);
+        return res.status(500).json({ error: 'Internal server error' });
     }
-    console.log("Short ID : ",req.params.shortID);
-    return res.redirect(entry.redirectUrl);
 };  
 
 

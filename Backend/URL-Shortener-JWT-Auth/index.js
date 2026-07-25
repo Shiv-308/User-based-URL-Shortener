@@ -2,21 +2,17 @@ require('dotenv').config();
 
 const express = require('express');
 const app = express();
-const path = require('path');
 const cookieParser = require('cookie-parser');
 const {restrictToLoggedIn, checkAuth} = require('./middlewares/auth.js')
 const PORT = process.env.PORT || 3001;
 const { ConnectDB } = require('./connect.js');
+const { redisClient, connectRedis } = require('./connectRedis.js');
 const cors = require('cors');
 
 const urlRoute = require('./routes/urlroutes');
 const userroutes = require('./routes/userroutes');
-const staticRoute = require('./routes/staticRoutes');
 
 const URL = require('./models/url.js')
-
-app.set("view engine","ejs");
-app.set("views", path.resolve('./views'));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false}));
@@ -24,8 +20,6 @@ app.use(cookieParser());
 app.use(cors({ origin: 'http://localhost:5173', credentials: true }));
 
 app.use('/url', restrictToLoggedIn, urlRoute);
-app.use('/', staticRoute);
-
 app.use('/users', userroutes);
 
 app.get('/getall', checkAuth, async (req, res) => {
@@ -43,11 +37,8 @@ app.get('/getall', checkAuth, async (req, res) => {
   }
 });
 
-app.get('/test', async (req, res) =>{
-    const allUrls = await URL.find({});
-    res.render('index',{
-        urls: allUrls,
-    });
+app.get('/check', (req, res) =>{
+    res.json("Backend running..");
 });
 
 app.get('/check-auth', checkAuth, (req, res) => {
@@ -63,6 +54,8 @@ console.log('DB IMPORT →', db);
 
 ConnectDB(process.env.MONGODB_URL || 'mongodb://localhost:27017/urlShortenerDB')
 .then(() => console.log("Mongo Connected.."));
+
+connectRedis().then(() => console.log("Redis Connected.."));
 
 app.listen(PORT, () =>{
     console.log(`Server Running at : ${PORT}`)

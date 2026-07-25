@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
 import './Login.css';
 
 const Login = () => {
@@ -24,6 +25,16 @@ const Login = () => {
 
   const togglePassword = () => {
     setShowPassword(!showPassword);
+  };
+
+  const handleClearSession = async () => {
+    try {
+      await axios.get('http://localhost:3001/users/logout', {
+        withCredentials: true
+      });
+    } catch (error) {
+      console.error('Error clearing session:', error);
+    }
   };
 
   return (
@@ -74,9 +85,14 @@ const Login = () => {
         </form>
 
         <div className="signup-link">
-          Don't have an account? <a href="/signup">Sign up here</a>
+          Don't have an account? <Link to="/signup">Sign up here</Link>
           <br /><br />
-          <a href="/users/logout" style={{ color: '#1e3c72', textDecoration: 'none', fontSize: '0.9rem' }}>Clear session</a>
+          <span 
+            onClick={handleClearSession} 
+            style={{ color: '#1e3c72', textDecoration: 'none', fontSize: '0.9rem', cursor: 'pointer' }}
+          >
+            Clear session
+          </span>
         </div>
       </div>
     </div>
