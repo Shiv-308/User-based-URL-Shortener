@@ -1,5 +1,5 @@
 const shortid = require('shortid');
-const { redisClient } = require('../connectRedis.js');
+const redisClient = require('../connectRedis.js');
 const URL = require('../models/url');
 
 async function handleGenerateNewShortUrl(req, res) {
@@ -29,7 +29,9 @@ async function handleGenerateNewShortUrl(req, res) {
             userEmail: req.user.email
         });
         
-        await redisClient.setEx(`url:${shortID}`, 86400, url);
+        await redisClient.set(`url:${shortID}`, url, {
+            EX: 86400 // 24 hours
+        });
         
         return res.json({ id: shortID, user: req.user });
     } catch (error) {
@@ -58,7 +60,9 @@ async function handleRedirectToUrl(req, res){
         }
         
         // Cache the result
-        await redisClient.setEx(`url:${shortID}`, 86400, entry.redirectUrl);
+        await redisClient.set(`url:${shortID}`, entry.redirectUrl, {
+            EX: 86400 // 24 hours
+        });
         
         console.log("Redirecting from DB and cached:", shortID);
         return res.redirect(entry.redirectUrl);

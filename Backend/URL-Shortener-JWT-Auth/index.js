@@ -6,7 +6,7 @@ const cookieParser = require('cookie-parser');
 const {restrictToLoggedIn, checkAuth} = require('./middlewares/auth.js')
 const PORT = process.env.PORT || 3001;
 const { ConnectDB } = require('./connect.js');
-const { redisClient, connectRedis } = require('./connectRedis.js');
+require("./connectRedis.js");
 const cors = require('cors');
 
 const urlRoute = require('./routes/urlroutes');
@@ -54,8 +54,6 @@ console.log('DB IMPORT →', db);
 
 ConnectDB(process.env.MONGODB_URL || 'mongodb://localhost:27017/urlShortenerDB')
 .then(() => console.log("Mongo Connected.."));
-
-connectRedis().then(() => console.log("Redis Connected.."));
 
 app.listen(PORT, () =>{
     console.log(`Server Running at : ${PORT}`)
