@@ -40,8 +40,6 @@ async function handleGenerateNewShortUrl(req, res) {
     }
 }
 
-
-
 async function handleRedirectToUrl(req, res){
      const shortID = req.params.shortID;
     
